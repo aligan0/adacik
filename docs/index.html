@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adacık</title>
+<meta name="claude:search" content="Tanıtım ve indirme sitesi: MacBook kamera çentiğini müzik, bildirim ve dosyalar için canlı bir adaya çeviren ücretsiz Adacık uygulaması. Karanlık, gece ekranı görünümlü bir MacBook çizimi üzerinde adanın farklı hâlleri butonlarla denenebilir; özellikler, kurulum adımları, izinler ve sık sorulan sorular yer alır. Mac menü çubuğu uygulaması ürün sayfası.">
+<meta name="description" content="Adacık, MacBook'unun kamera çentiğini müzik kontrolü, şarkı sözleri, şarj ve AirPods bildirimleri, dosya rafı ve daha fazlası için canlı bir adaya çeviren ücretsiz ve açık kaynak bir Mac uygulaması.">
+<meta property="og:title" content="Adacık: Mac'in çentiği için canlı ada">
+<meta property="og:description" content="Müzik, şarkı sözleri, şarj, AirPods, dosya rafı, ekran görüntüleri. Ücretsiz ve açık kaynak.">
+<meta property="og:image" content="img/expanded.png">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{color-scheme:dark;--bg:#07080a;--bg2:#0e1013;--panel:#14171b;--line:#23272d;--ink:#f2f3f5;--mute:#9ba1a9;--green:#32d74b;--orange:#ff9f0a;--blue:#0a84ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(38px,6vw,64px)}
+h2{font-size:clamp(30px,4vw,46px)}
+h3{font-size:19px;line-height:1.25;letter-spacing:-.01em}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(56px,8vw,110px)}
+.mute{color:var(--mute)}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:14px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(7,8,10,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #15181c}
+nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;text-decoration:none}
+.logo i{width:30px;height:14px;border-radius:9px;background:#000;box-shadow:0 0 0 1.5px #3a3f46 inset,0 0 14px rgba(50,215,75,.35);position:relative}
+.logo i::after{content:"";position:absolute;right:5px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--green)}
+nav .links{display:flex;gap:24px;margin-left:auto;font-size:15px}
+nav .links a{text-decoration:none;color:var(--mute)}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 22px;border-radius:999px;background:var(--ink);color:#000;font-weight:600;text-decoration:none;border:0;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#fff}
+.btn.big{min-height:56px;padding:0 30px;font-size:18px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 1px #343940 inset}
+.btn.ghost:hover{background:#15181c}
+.btn svg{width:18px;height:18px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:760px){nav .links a:not(.btn){display:none}}
+
+/* hero */
+.hero{padding-top:clamp(40px,6vw,72px);padding-bottom:40px;background:radial-gradient(120% 80% at 50% 110%,#13241a 0%,transparent 60%),var(--bg)}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:end}
+.hero .lead{font-size:clamp(17px,1.6vw,20px);color:#c9cdd3;max-width:34em;margin-top:20px}
+.cta{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.cta .meta{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.hero .top{grid-template-columns:minmax(0,1fr);gap:28px}}
+
+/* mac mock */
+.mac{margin-top:44px;background:#0b0c0e;border-radius:26px 26px 0 0;padding:14px 14px 0;box-shadow:0 0 0 1px #24282e,0 40px 80px rgba(0,0,0,.6)}
+.screen{position:relative;container-type:inline-size;aspect-ratio:900/400;border-radius:14px 14px 0 0;overflow:hidden;background:#0a1020}
+.wall{position:absolute;inset:0;width:100%;height:100%}
+.menubar{position:absolute;inset:0 0 auto;height:calc(100cqw * 32 / 900);display:flex;align-items:center;justify-content:space-between;padding:0 2.2cqw;background:rgba(20,22,30,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:calc(100cqw * 13 / 900);color:#e9ecf2;font-weight:500}
+.menubar span{display:flex;gap:2.2cqw;align-items:center}
+.menubar b{font-weight:700}
+.menubar .ico{display:inline-block;width:1.7cqw;height:1.05cqw;border-radius:.3cqw;box-shadow:0 0 0 .14cqw #e9ecf2 inset}
+.notch{transition:opacity .35s ease;position:absolute;left:50%;top:0;translate:-50% 0;width:calc(100cqw * 179 / 900);height:calc(100cqw * 32 / 900);background:#000;border-radius:0 0 calc(100cqw * 9 / 900) calc(100cqw * 9 / 900)}
+.island{position:absolute;left:50%;top:0;translate:-50% 0;width:calc(100cqw * 520 / 900);transition:opacity .35s ease}
+.island.out{opacity:0}
+.cursor{position:absolute;width:calc(100cqw * 16 / 900);left:58%;top:7%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));transition:left .6s ease,top .6s ease}
+.demo{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;border:0;background:#15181c;color:#c9cdd3;font:inherit;font-size:14.5px;cursor:pointer}
+.chip:hover{background:#1c2026;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:#000;font-weight:600}
+.caption{margin-top:14px;color:var(--mute);font-size:15px;min-height:1.6em}
+
+/* features */
+.feat h2{max-width:16em}
+.feat .intro{margin-top:16px;max-width:40em;color:var(--mute);font-size:18px}
+.group{margin-top:64px}
+.group > h3{font-size:15px;color:var(--mute);font-weight:600;letter-spacing:0;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--panel);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.card .shot{background:radial-gradient(90% 120% at 50% 0%,#2a2f3a 0%,#171a20 70%);height:140px;display:flex;justify-content:center;overflow:hidden}
+.card .shot img{flex:none;width:175%;max-width:none;align-self:flex-start;margin-top:-1px}
+.card .shot.tall{height:220px}
+.card .shot.tall img{width:min(460px,125%)}
+.card.wide .shot img,.card .shot.tall img{flex:none}
+.card .shot.n{height:112px}.card .shot.n img{width:118%}
+.card .txt{padding:20px 22px 24px;display:grid;gap:8px}
+.card p{color:var(--mute);font-size:15.5px}
+.card.wide{grid-column:1/-1}
+@media(min-width:900px){.card.wide{flex-direction:row}.card.wide .shot{flex:1.2;height:auto;min-height:260px;align-items:flex-start;padding-top:0}.card.wide .shot img{width:min(520px,110%)}.card.wide .txt{flex:1;align-content:center;padding:36px}}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--green);margin-bottom:2px}
+.tag.o{color:var(--orange)}
+
+/* numbers strip */
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:56px;border-top:1px solid var(--line);padding-top:28px}
+.facts b{display:block;font-size:clamp(28px,3.4vw,40px);font-weight:800;line-height:1.1}
+.facts span{color:var(--mute);font-size:15px}
+@media(max-width:760px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* install */
+.install{background:var(--bg2)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
+.step{background:var(--panel);border-radius:20px;padding:22px}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#000;display:grid;place-items:center;font-weight:800;margin-bottom:16px}
+.step p{color:var(--mute);font-size:15.5px;margin-top:8px}
+@media(max-width:960px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.steps{grid-template-columns:minmax(0,1fr)}}
+.note{margin-top:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;background:var(--panel);border-radius:22px;padding:clamp(22px,3vw,36px)}
+.note h3{margin-bottom:10px}
+.note p{color:#c9cdd3}
+.note ol{margin:10px 0 0;padding-left:20px;color:#c9cdd3}
+.note li{margin:4px 0}
+.code{background:#0a0b0d;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;margin-top:12px}
+.code code{flex:1;overflow-x:auto;white-space:nowrap;color:#d7f5dc}
+.copy{min-height:36px;padding:0 14px;border-radius:999px;border:0;background:#22262c;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.copy:hover{background:#2c3138}
+@media(max-width:860px){.note{grid-template-columns:minmax(0,1fr)}}
+
+/* privacy */
+.perm{margin-top:40px;display:grid;gap:2px;border-radius:20px;overflow:hidden}
+.perm div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.6fr);gap:20px;background:var(--panel);padding:18px 22px;align-items:baseline}
+.perm div.h{background:transparent;padding-block:0 10px;color:var(--mute);font-size:14px}
+.perm b{font-weight:600}
+.perm span{color:var(--mute);font-size:15.5px}
+@media(max-width:700px){.perm div{grid-template-columns:minmax(0,1fr);gap:4px}.perm div.h{display:none}}
+.privacy-line{margin-top:28px;font-size:clamp(20px,2.2vw,26px);font-weight:600;max-width:34em;line-height:1.35}
+.privacy-line em{font-style:normal;color:var(--green)}
+
+/* faq */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:600;font-size:17.5px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--mute);font-weight:400;font-size:22px;line-height:1}
+details[open] summary::after{content:"−"}
+details p{color:var(--mute);margin-top:10px;max-width:60ch}
+@media(max-width:860px){.faq{grid-template-columns:minmax(0,1fr);gap:20px}}
+
+/* final cta + footer */
+.final{text-align:center;background:radial-gradient(70% 120% at 50% 100%,#123019 0%,transparent 70%),var(--bg)}
+.final h2{max-width:18em;margin:0 auto}
+.final p{margin:16px auto 30px;color:var(--mute);max-width:36em}
+.final .cta{align-items:center}
+footer{border-top:1px solid #15181c;padding-block:28px;font-size:14px;color:var(--mute)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer a{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.island,.cursor{transition:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top"><i></i>Adacık</a>
+    <div class="links">
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#kurulum">Kurulum</a>
+      <a href="#gizlilik">Gizlilik</a>
+      <a href="#sss">SSS</a>
+      <a class="btn" href="Adacik.dmg" download data-dl>İndir</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>MacBook'unun çentiği artık bir ada.</h1>
+        <p class="lead">Adacık, kamera çentiğini müzik, şarkı sözleri, şarj, AirPods, dosyalar ve ekran görüntüleri için canlı bir adaya çeviren ücretsiz bir Mac uygulaması. Çentiğin yoksa menü çubuğunda yüzen bir ada olur.</p>
+      </div>
+      <div class="cta">
+        <a class="btn big" href="Adacik.dmg" download data-dl>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+          Mac için ücretsiz indir
+        </a>
+        <span class="meta" id="dlmeta">Sürüm 1.1 · 1,6 MB · macOS 14 ve üzeri · Çentikli ve çentiksiz tüm Mac'ler</span>
+      </div>
+    </div>
+
+    <div class="mac" aria-label="Adacık'ın MacBook ekranındaki görünümü">
+      <div class="screen">
+        <svg class="wall" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1330"/><stop offset=".62" stop-color="#27305a"/><stop offset="1" stop-color="#d9774a"/></linearGradient>
+            <linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3660"/><stop offset="1" stop-color="#2a2748"/></linearGradient>
+            <linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f1d3a"/><stop offset="1" stop-color="#16142a"/></linearGradient>
+            <linearGradient id="h3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0e1f"/><stop offset="1" stop-color="#09080f"/></linearGradient>
+            <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd39a"/><stop offset=".5" stop-color="#ff9b5c" stop-opacity=".55"/><stop offset="1" stop-color="#ff9b5c" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="900" height="400" fill="url(#sky)"/>
+          <circle cx="640" cy="330" r="120" fill="url(#sun)"/>
+          <g fill="#fff" opacity=".7"><circle cx="90" cy="70" r="1.2"/><circle cx="210" cy="120" r=".9"/><circle cx="330" cy="58" r="1.1"/><circle cx="520" cy="96" r=".8"/><circle cx="760" cy="64" r="1.3"/><circle cx="830" cy="140" r=".9"/><circle cx="150" cy="180" r=".8"/><circle cx="420" cy="150" r=".7"/></g>
+          <path d="M0 300 C120 250 210 262 320 285 S540 248 650 272 820 250 900 262 V400 H0Z" fill="url(#h1)"/>
+          <path d="M0 330 C150 300 260 318 380 334 S600 300 720 318 860 312 900 318 V400 H0Z" fill="url(#h2)"/>
+          <path d="M0 362 C180 340 320 356 460 368 S700 344 900 356 V400 H0Z" fill="url(#h3)"/>
+        </svg>
+        <div class="menubar" aria-hidden="true">
+          <span><b>Müzik</b><span>Dosya</span><span>Düzen</span><span>Görüntü</span></span>
+          <span><i class="ico"></i><span id="clock">Sal 10:42</span></span>
+        </div>
+        <div class="notch"></div>
+        <img class="island" id="island" src="img/live.png" alt="Müzik çalarken kapalı ada">
+        <svg class="cursor" id="cursor" viewBox="0 0 16 24" aria-hidden="true"><path d="M1 1v19l5-5 3.5 7.5 3-1.4L9 13.6h7z" fill="#fff" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <div class="demo" id="demo" role="group" aria-label="Adanın hâlleri"></div>
+    <p class="caption" id="caption"></p>
+  </div>
+</header>
+
+<section class="band feat" id="ozellikler">
+  <div class="wrap">
+    <h2>Çentiğin etrafındaki boş alan, en çok kullandığın yer olur.</h2>
+    <p class="intro">Ada kendiliğinden büyür, işini görür ve geri küçülür. Her özellik menü çubuğundaki simgeden ayrı ayrı açılıp kapatılabilir.</p>
+    <div id="groups"></div>
+
+    <div class="facts">
+      <div><b>15</b><span>özellik, her biri ayrı açılıp kapanır</span></div>
+      <div><b>Her Mac</b><span>çentikli ya da çentiksiz, Apple Silicon ya da Intel</span></div>
+      <div><b>0 ₺</b><span>ücretsiz ve açık kaynak</span></div>
+      <div><b>0</b><span>hesap, reklam ya da veri toplama</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band install" id="kurulum">
+  <div class="wrap">
+    <h2>Bir dakikada kurulur.</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>İndir</h3><p>Adacık.dmg dosyasını indir ve çift tıklayarak aç.</p></div>
+      <div class="step"><div class="n">2</div><h3>Uygulamalar'a taşı</h3><p>Açılan pencerede Adacık simgesini Uygulamalar klasörüne sürükle.</p></div>
+      <div class="step"><div class="n">3</div><h3>İlk kez aç</h3><p>macOS ilk açılışta bir uyarı gösterir. Aşağıdaki iki yoldan biriyle bir kez onayla.</p></div>
+      <div class="step"><div class="n">4</div><h3>Fareyi çentiğe götür</h3><p>Hoş geldin penceresi nereye bakacağını gösterir. Ayarlar menü çubuğundaki kapsül simgesinde.</p></div>
+    </div>
+
+    <div class="note">
+      <div>
+        <h3>"Apple doğrulayamadı" uyarısı neden çıkıyor?</h3>
+        <p>Adacık ücretsiz bir açık kaynak projesi ve henüz Apple'ın ücretli geliştirici imzasını taşımıyor. Kaynak kodunun tamamı herkese açık; istersen kendin inceleyebilirsin. macOS'a bir kez "bu uygulamaya güveniyorum" demen yeterli.</p>
+        <ol>
+          <li>Adacık'ı aç, uyarıda <b>Bitti</b>'ye bas.</li>
+          <li><b>Sistem Ayarları → Gizlilik ve Güvenlik</b>'e git.</li>
+          <li>Aşağıdaki "Adacık engellendi" satırında <b>Yine de Aç</b>'a bas ve parolanı gir.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Ya da Terminal ile tek satır</h3>
+        <p>Uygulamayı Uygulamalar klasörüne taşıdıktan sonra Terminal'e bunu yapıştır:</p>
+        <div class="code"><code id="cmd">xattr -dr com.apple.quarantine /Applications/Adacık.app</code><button class="copy" id="copy" type="button">Kopyala</button></div>
+        <p class="mute" style="margin-top:14px;font-size:15px">Gereksinimler: macOS 14 Sonoma veya üzeri. Çentikli MacBook'larda ada çentiğin etrafına oturur; çentiksiz Mac'lerde menü çubuğunun ortasında yüzen bir kapsül olur. Müzik için Spotify veya Apple Music.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="gizlilik">
+  <div class="wrap">
+    <h2>Senin Mac'inde kalır.</h2>
+    <p class="privacy-line">Adacık hesap istemez, veri toplamaz, reklam göstermez ve hiçbir sunucumuz yok. İnternete yalnızca iki şey gider: <em>Spotify'ın kendi verdiği albüm kapağı</em> Spotify'dan indirilir, şarkı sözlerini açarsan da <em>çalan şarkının adı, sanatçısı, albümü ve süresi</em> açık sözler veritabanı lrclib.net'e sorulur. Şarkı sözleri varsayılan olarak kapalıdır.</p>
+    <div class="perm">
+      <div class="h"><span>İzin</span><span>Ne zaman sorulur</span><span>Neden</span></div>
+      <div><b>Otomasyon</b><span>İlk şarkı kontrolünde</span><span>Spotify ve Apple Music'i oynat, duraklat, ileri sar.</span></div>
+      <div><b>Kamera</b><span>Ayna butonuna ilk tıkladığında</span><span>Görüntün yalnızca adada gösterilir, kaydedilmez. Ada kapanınca kamera kapanır.</span></div>
+      <div><b>Masaüstü klasörü</b><span>İlk açılışta</span><span>Yeni ekran görüntülerini fark edip önizlemesini göstermek.</span></div>
+      <div><b>Hiçbiri</b><span>Hiç sorulmaz</span><span>Pil, şarj, AirPods, ses, Wi-Fi ve kamera/mikrofon göstergesi izin gerektirmez. Bu bilgiler Mac'ten dışarı çıkmaz.</span></div>
+      <div><b>Pano</b><span>Hiç sorulmaz</span><span>Ekran görüntüsü panoya alındığında önizlemesini göstermek için yalnızca panodaki verinin türüne bakılır; metinler ve diğer içerikler okunmaz. Görüntü, rafta gösterilebilmesi için yalnızca senin Mac'inde saklanır.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band install" id="sss">
+  <div class="wrap faq">
+    <div>
+      <h2>Sık sorulanlar</h2>
+      <p class="mute" style="margin-top:16px">Başka bir sorun mu var? Projenin GitHub sayfasında bir konu aç.</p>
+    </div>
+    <div id="faq"></div>
+  </div>
+</section>
+
+<section class="band final">
+  <div class="wrap">
+    <h2>Çentiğini boşa harcama.</h2>
+    <p>Ücretsiz, açık kaynak, 1,6 MB. macOS 14 ve üzeri; çentikli ve çentiksiz tüm Mac'ler.</p>
+    <div class="cta">
+      <a class="btn big" href="Adacik.dmg" download data-dl>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Adacık'ı indir
+      </a>
+      <a class="btn ghost" id="gh" href="#" hidden>Kaynak kodu GitHub'da</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Adacık · MIT lisansı ile açık kaynak · Bu site çerez kullanmaz ve ziyaretçi izlemez. Yazılım olduğu gibi, hiçbir garanti verilmeden sunulur.</span>
+    <span>Apple, Mac, MacBook, macOS, AirPods, AirDrop ve Apple Music, Apple Inc.'in; Spotify, Spotify AB'nin markalarıdır. Adacık bu şirketlerle bağlantılı değildir ve onlar tarafından desteklenmez. Bu adlar yalnızca uyumluluğu belirtmek için kullanılır. Şarkı sözlerinin hakları sahiplerine aittir.</span>
+  </div>
+</footer>
+
+<script>
+{
+  // Site settings: change these when publishing.
+  const SITE = {
+    download: "Adacik.dmg",   // or a GitHub release link
+    github: "",                    // e.g. https://github.com/kullanici/adacik
+  };
+  // On GitHub Pages (kullanici.github.io/adacik) the repository link is found automatically.
+  if (!SITE.github && location.hostname.endsWith(".github.io")) {
+    const user = location.hostname.split(".")[0];
+    const repo = location.pathname.split("/").filter(Boolean)[0];
+    SITE.github = "https://github.com/" + user + "/" + (repo || location.hostname);
+  }
+
+  for (const a of document.querySelectorAll("[data-dl]")) a.href = SITE.download;
+  const gh = document.getElementById("gh");
+  if (SITE.github) { gh.href = SITE.github; gh.hidden = false; }
+
+  // Interactive island demo
+  const states = [
+    ["live", "Müzik", "Müzik çalarken çentiğin iki yanında kapak görseli ve hareketli ekolayzır.", 58, 7],
+    ["float_live", "Çentiksiz Mac", "Çentik yoksa ada menü çubuğunda yüzen bir kapsül olur ve şarkı adını gösterir.", 58, 7],
+    ["lyrics", "Şarkı sözleri", "Senkron şarkı sözleri adanın altında satır satır akar.", 58, 7],
+    ["expanded", "Açık ada", "Fareyi çentiğe götür: oynat, ileri sar, ses, karıştır, tekrarla.", 52, 30],
+    ["notice_charge", "Şarj", "Kabloyu takınca yeşil parıltı ve dolan pil.", 70, 40],
+    ["notice_airpods", "AirPods", "AirPods bağlanınca sol, sağ ve pil durumu.", 70, 40],
+    ["notice_volume", "Ses", "Ses tuşlarına basınca ada iki yana açılır.", 70, 40],
+    ["privacy_live", "Kamera ve mikrofon", "Kamera açıkken yeşil, mikrofon açıkken turuncu nokta.", 70, 40],
+    ["shelf_drop", "Dosya rafı", "Dosyaları çentiğe sürükle: rafa bırak ya da AirDrop ile gönder.", 46, 30],
+    ["output", "Ses çıkışı", "AirPods, hoparlör ve monitör arasında tek tıkla geçiş.", 60, 22],
+    ["screenshot_notice", "Ekran görüntüsü", "Ekran görüntüsü alınca ada küçük resmiyle aşağı açılır.", 70, 40],
+    ["notice_lowbattery", "Düşük pil", "%20 ve %10'da kırmızı, sallanan pil uyarısı.", 70, 40],
+    ["notice_online", "Wi-Fi", "Bağlantı kopunca ve geri gelince kısa bildirim.", 70, 40],
+  ];
+  const island = document.getElementById("island");
+  const caption = document.getElementById("caption");
+  const cursor = document.getElementById("cursor");
+  const demo = document.getElementById("demo");
+  demo.innerHTML = states.map(([id, name], i) =>
+    `<button class="chip" type="button" data-i="${i}" aria-pressed="${i === 0}">${name}</button>`).join("");
+  for (const [id] of states) { const im = new Image(); im.src = `img/${id}.png`; }
+
+  let current = 0, timer = null;
+  const show = i => {
+    current = i;
+    const [id, name, text, cx, cy] = states[i];
+    island.classList.add("out");
+    setTimeout(() => {
+      island.src = `img/${id}.png`;
+      island.alt = name;
+      island.classList.remove("out");
+    }, 180);
+    caption.textContent = text;
+    // The notch-less design has no camera notch.
+    document.querySelector(".notch").style.opacity = id.startsWith("float") ? "0" : "1";
+    cursor.style.left = cx + "%";
+    cursor.style.top = cy + "%";
+    for (const b of demo.children) b.setAttribute("aria-pressed", String(+b.dataset.i === i));
+  };
+  demo.addEventListener("click", e => {
+    const b = e.target.closest(".chip");
+    if (!b) return;
+    clearInterval(timer);
+    show(+b.dataset.i);
+  });
+  show(0);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    timer = setInterval(() => show((current + 1) % states.length), 3600);
+  }
+
+  // Live clock in the menu bar
+  const clock = document.getElementById("clock");
+  const tick = () => {
+    clock.textContent = new Date().toLocaleString("tr-TR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  };
+  tick(); setInterval(tick, 30000);
+
+  // Feature groups
+  const groups = [
+    ["Müzik", [
+      ["expanded", "Tam kontrol", "Oynat, duraklat, önceki/sonraki, 15 sn ileri-geri, sürüklenebilir ilerleme çubuğu, ses, karıştır ve tekrarla.", "wide"],
+      ["live", "Canlı ada", "Spotify veya Apple Music çalarken çentiğin bir yanında kapak, diğer yanında ekolayzır.", ""],
+      ["lyrics", "Kayan şarkı sözleri", "Menüden açtığında senkron sözler satır satır akar. Sözler, topluluğun oluşturduğu açık lrclib.net veritabanından gelir.", ""],
+      ["output", "Ses çıkışı seçici", "AirPods, Mac hoparlörü veya monitör: çıkışı adadan değiştir.", "tall"],
+      ["float_expanded", "Çentiksiz Mac'lerde de", "Çentik yoksa ada menü çubuğunun ortasında yüzen bir kapsül olur, şarkının adını da gösterir. Açılınca yuvarlak bir kart olarak iner; bütün özellikler aynen çalışır.", "wide"],
+    ]],
+    ["Bildirimler", [
+      ["notice_charge", "Şarj", "Kablo takılınca yeşil parıltı ve dolan pil; çıkarınca pil gücü. Pil simgesine gelince kalan süre.", "n"],
+      ["notice_airpods", "AirPods", "Bağlanınca kulaklık simgesi yaylanarak gelir, sol, sağ ve kutu pilleri gösterilir.", "n"],
+      ["notice_volume", "Ses seviyesi", "Ses tuşlarına basınca kayan ses çubuğu.", "n"],
+      ["notice_mic", "Kamera ve mikrofon", "Bir uygulama kamerayı veya mikrofonu açınca çentikte nokta yanar; mikrofonu kullanan uygulamanın adı yazar.", "n"],
+      ["notice_lowbattery", "Düşük pil", "%20 ve %10'a inince kırmızı uyarı ve kalan süre.", "n"],
+      ["notice_online", "Wi-Fi ve internet", "Bağlantı kopunca ve geri gelince haber verir; uykudan uyanırken sessiz kalır.", "n"],
+    ]],
+    ["Araçlar", [
+      ["shelf", "Dosya rafı", "Dosyaları çentiğe sürükle, sonra raftan istediğin yere bırak. Hepsini tek tıkla AirDrop ile gönder.", "wide"],
+      ["screenshot_notice", "Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca ada aşağı açılır: kopyala, düzenle, rafa ekle ya da sürükle. Panoya alınanlar da dahil.", "tall"],
+      ["expanded_idle", "Şarj tahmini", "Müzik çalmıyorken ada pil yüzdesini ve dolmasına ya da bitmesine kalan süreyi gösterir.", "tall"],
+      ["mirror", "Ayna", "Toplantıdan önce adadaki kamera butonuyla kendine bak. Kamera yalnızca tıklayınca açılır.", "tall"],
+    ]],
+  ];
+  document.getElementById("groups").innerHTML = groups.map(([title, items]) => `
+    <div class="group"><h3>${title}</h3><div class="grid">${items.map(([img, name, text, kind]) => `
+      <article class="card ${kind === "wide" ? "wide" : ""}">
+        <div class="shot ${kind === "tall" || kind === "wide" ? "tall" : kind}"><img src="img/${img}.png" alt="${name}" loading="lazy"></div>
+        <div class="txt"><h3>${name}</h3><p>${text}</p></div>
+      </article>`).join("")}</div></div>`).join("");
+
+  // FAQ
+  const faq = [
+    ["Gerçekten ücretsiz mi?", "Evet. Adacık MIT lisansıyla açık kaynak; ücret, hesap veya reklam yok."],
+    ["Hangi Mac'lerde çalışır?", "macOS 14 Sonoma ve üzerindeki tüm Mac'lerde, Apple Silicon ve Intel. Çentikli MacBook Air ve MacBook Pro'larda ada çentiğin etrafına oturur. Çentiksiz Mac'ler ve harici ekranlar için ayrı bir tasarımı var: menü çubuğunun ortasında şarkı adını gösteren yüzen bir kapsül, açılınca da kenarları yuvarlak bir kart. Tüm özellikler ikisinde de aynı."],
+    ["YouTube veya Safari'de çalan videoyu kontrol edebilir mi?", "Hayır. Apple, macOS 15.4'ten beri diğer uygulamaların tarayıcıdaki medyayı kontrol etmesini kapattı. Adacık Spotify ve Apple Music'i destekler."],
+    ["WhatsApp, Mail gibi uygulamaların bildirimlerini gösterebilir mi?", "Hayır. macOS, başka uygulamaların bildirimlerini okumaya izin vermiyor."],
+    ["Pil ömrünü etkiler mi?", "Adacık çoğu zaman bekler ve yalnızca bir şey değiştiğinde çalışır. Ada kapalıyken müzik durumunu birkaç saniyede bir kontrol eder."],
+    ["Bilgisayar açılınca kendiliğinden başlasın istiyorum.", "Menü çubuğundaki kapsül simgesine tıkla ve \"Girişte başlat\"ı işaretle."],
+    ["Nasıl kaldırırım?", "Menü çubuğundaki simgeden \"Adacık'tan Çık\"a bas, sonra Uygulamalar klasöründen Adacık'ı çöpe at."],
+  ];
+  document.getElementById("faq").innerHTML = faq.map(([q, a]) =>
+    `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+
+  // Copy command
+  const copy = document.getElementById("copy");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById("cmd").textContent);
+      copy.textContent = "Kopyalandı";
+    } catch {
+      copy.textContent = "Elle seç";
+    }
+    setTimeout(() => (copy.textContent = "Kopyala"), 1800);
+  });
+}
+</script>
+</body>
+</html>
