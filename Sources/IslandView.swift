@@ -301,7 +301,7 @@ private struct ExpandedView: View {
                 CalendarPageView(calendar: calendar)
                     .transition(.opacity)
             } else if state.tab == .ai {
-                AIPageView(hub: agents, usage: usage, awake: awake) { state.connectAgents?() }
+                AIPageView(hub: agents, usage: usage, awake: awake) { state.openSettings?() }
                     .transition(.opacity)
             } else if model.needsAutomationPermission {
                 MessageView(

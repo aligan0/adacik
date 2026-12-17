@@ -87,7 +87,8 @@ struct AIPageView: View {
                     .font(.system(size: 12)).foregroundStyle(.white.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Button("Bağla", action: connect).controlSize(.small)
+                Button("Ayarlar…", action: connect).controlSize(.small)
+                    .help("Bağlantı yalnızca Ayarlar penceresinden kurulur")
             }
             .frame(maxHeight: .infinity)
         } else if hub.sessions.isEmpty {
@@ -183,7 +184,7 @@ private struct ApprovalCard: View {
                 command
                     .help(approval.summary)
                 Button { hub.answer(approval, allow: nil) } label: {
-                    Text("Terminalde yanıtla · \(left) sn")
+                    Text("İzin için basılı tut · Terminalde yanıtla · \(left) sn")
                         .font(.system(size: 10.5, weight: .medium).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.45))
                 }
@@ -191,21 +192,12 @@ private struct ApprovalCard: View {
             }
             Spacer(minLength: 6)
             VStack(spacing: 6) {
-                Button { hub.answer(approval, allow: true) } label: {
-                    Text("İzin ver")
-                        .font(.system(size: 11.5, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(width: 78, height: 26)
-                        .background(Capsule().fill(ExtraColors.green))
-                }
-                .buttonStyle(.plain)
-                .disabled(!armed)
-                .opacity(armed ? 1 : 0.45)
+                HoldToApprove(enabled: armed) { hub.answer(approval, allow: true) }
                 Button { hub.answer(approval, allow: false) } label: {
                     Text("Reddet")
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 78, height: 26)
+                        .frame(width: 92, height: 26)
                         .background(Capsule().fill(Color.white.opacity(0.14)))
                 }
                 .buttonStyle(.plain)
@@ -350,5 +342,47 @@ struct AgentNoticeView: View {
         .padding(.horizontal, 12)
         .frame(height: notch.height)
         .onAppear { appeared = true }
+    }
+}
+
+
+/// "İzin ver" works only when pressed and held for half a second, so a stray click can never approve.
+private struct HoldToApprove: View {
+    let enabled: Bool
+    let action: () -> Void
+    @State private var pressing = false
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(ExtraColors.green.opacity(0.55))
+            Capsule().fill(ExtraColors.green)
+                .frame(width: 92 * progress)
+            Text(pressing ? "Tut…" : "İzin ver")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 92)
+        }
+        .frame(width: 92, height: 26)
+        .clipShape(Capsule())
+        .opacity(enabled ? 1 : 0.45)
+        .contentShape(Capsule())
+        .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 12) {
+            guard enabled else { return }
+            if Prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+            action()
+        } onPressingChanged: { down in
+            guard enabled else { return }
+            pressing = down
+            if down {
+                withAnimation(.linear(duration: 0.5)) { progress = 1 }
+            } else {
+                withAnimation(.easeOut(duration: 0.15)) { progress = 0 }
+            }
+        }
+        .help("Komutu okuduysan yarım saniye basılı tut")
+        .accessibilityLabel("İzin ver")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if enabled { action() } }
     }
 }

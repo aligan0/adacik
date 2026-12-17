@@ -65,7 +65,7 @@ Hesap, reklam, izleme yok. Ayrıntılar: [GIZLILIK.md](GIZLILIK.md)
 
 ## Yapay zekâ ajanı izinleri
 
-Adadan verilen her izin, terminalde verilmiş gibi geçerlidir: ajan o komutu çalıştırır. İzin vermeden önce komutun tamamını oku (uzun komutlar kaydırılarak okunur, hiçbir kısmı gizlenmez). Adacık hiçbir isteği kendiliğinden onaylamaz; cevaplanmayan istek terminale düşer. Verilen izinlerin sorumluluğu kullanıcıya aittir ([MIT lisansı](LICENSE): yazılım garantisiz sunulur).
+Adadan verilen her izin, terminalde verilmiş gibi geçerlidir: ajan o komutu çalıştırır. "İzin ver" yanlış bir tıklamayla çalışmaz: yarım saniye basılı tutmak gerekir. Bağlantı da yalnızca Ayarlar penceresinde "Bağla"ya tıklayınca kurulur (Enter tuşu bağlamaz). İzin vermeden önce komutun tamamını oku (uzun komutlar kaydırılarak okunur, hiçbir kısmı gizlenmez). Adacık hiçbir isteği kendiliğinden onaylamaz; cevaplanmayan istek terminale düşer. Verilen izinlerin sorumluluğu kullanıcıya aittir ([MIT lisansı](LICENSE): yazılım garantisiz sunulur).
 
 ## Yasal not
 

@@ -29,8 +29,8 @@ final class IslandState: ObservableObject {
     @Published var activity: IslandActivity?
     /// Starts the screen color picker (set by the controller).
     var pickColor: (() -> Void)?
-    /// Adds the Claude Code hooks after asking the user (set by the controller).
-    var connectAgents: (() -> Void)?
+    /// Opens the Settings window (the island never connects Claude Code by itself).
+    var openSettings: (() -> Void)?
 }
 
 enum IslandTab { case media, shelf, calendar, timer, ai, mirror, output, screenshot }
@@ -679,7 +679,6 @@ final class NotchController {
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.refreshActivity() } }
             },
         ]
-        state.connectAgents = { [weak self] in self?.connectAgents() }
         agents.onDone = { [weak self] s in
             let seconds = Int(Date().timeIntervalSince(s.startedAt))
             self?.showNotice(.agent(title: seconds >= 5 ? "Bitti · \(elapsedText(seconds))" : "\(s.agent) bitti", project: s.project,
@@ -782,6 +781,9 @@ final class NotchController {
         """
         alert.addButton(withTitle: "Bağla")
         alert.addButton(withTitle: "Vazgeç")
+        // Return and Escape both cancel: only a deliberate click on "Bağla" connects.
+        alert.buttons[0].keyEquivalent = ""
+        alert.buttons[1].keyEquivalent = "\r"
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
