@@ -21,6 +21,11 @@ enum Snapshot {
         var mirror: MirrorModel.Phase = .off
         var minutes: Int? = nil
         var clip = false
+        var activity: IslandActivity? = nil
+        var timerRunning = false
+        var calendarAccess: CalendarModel.Access = .granted
+        var agents = false
+        var approval = false
     }
 
     static func main() {
@@ -67,6 +72,21 @@ enum Snapshot {
             Case(name: "idle_estimate", expanded: true, minutes: 200),
             Case(name: "mirror", expanded: true, info: sample, tab: .mirror, mirror: .running),
             Case(name: "mirror_denied", expanded: true, tab: .mirror, mirror: .denied),
+            Case(name: "timer_page", expanded: true, info: sample, tab: .timer),
+            Case(name: "timer_running", expanded: true, info: sample, tab: .timer, timerRunning: true),
+            Case(name: "calendar_page", expanded: true, info: sample, tab: .calendar),
+            Case(name: "calendar_ask", expanded: true, tab: .calendar, calendarAccess: .notAsked),
+            Case(name: "activity_timer", activity: .timer(remaining: 754, fraction: 0.5, label: "Odak", paused: false, rest: false)),
+            Case(name: "activity_download", activity: .download(name: "Sunum.pdf", fraction: 0.62)),
+            Case(name: "notice_timer", notice: .timerDone(title: "Mola zamanı", subtitle: "5 dk mola", rest: true)),
+            Case(name: "notice_meeting", notice: .meeting(title: "Haftalık ekip toplantısı", minutes: 5)),
+            Case(name: "notice_download", notice: .download(name: "Sunum.pdf")),
+            Case(name: "notice_color", notice: .color(hex: "#FF8A3D", red: 1, green: 0.54, blue: 0.24)),
+            Case(name: "ai_page", expanded: true, info: sample, tab: .ai, agents: true),
+            Case(name: "ai_approval", expanded: true, info: sample, tab: .ai, agents: true, approval: true),
+            Case(name: "activity_agent", activity: .agent(project: "adacik", waiting: false, elapsed: 192)),
+            Case(name: "activity_agent_wait", activity: .agent(project: "adacik", waiting: true, elapsed: 0)),
+            Case(name: "notice_agent", notice: .agent(title: "Claude Code bitti", project: "adacik · 3 dk 12 sn", waiting: false)),
             Case(name: "shelf_drop", expanded: true, info: sample, tab: .shelf, dropping: true),
         ]
         for floating in [false, true] {
@@ -78,6 +98,26 @@ enum Snapshot {
                 try! NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])!
                     .write(to: out.appendingPathComponent(floating ? "welcome_float.png" : "welcome.png"))
             }
+        }
+        do {
+            let noop = SettingsActions(layoutChanged: {}, lyricsChanged: {}, playersChanged: {}, privacyChanged: {},
+                                       screenshotsChanged: { _ in }, downloadsChanged: { _ in }, calendarChanged: { _ in },
+                                       connectAgents: {}, usageChanged: {})
+            // Forms are drawn by AppKit, so this one is rendered through an off-screen window.
+            _ = NSApplication.shared
+            let host = NSHostingView(rootView: SettingsView(actions: noop))
+            let w = NSWindow(contentRect: NSRect(x: -3000, y: 0, width: 480, height: 620), styleMask: [.titled],
+                             backing: .buffered, defer: false)
+            w.appearance = NSAppearance(named: .aqua)
+            w.contentView = host
+            w.orderFrontRegardless()
+            RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+            host.layoutSubtreeIfNeeded()
+            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent("settings.png"))
+            }
+            w.orderOut(nil)
         }
         for c in cases {
             let state = IslandState()
@@ -92,6 +132,31 @@ enum Snapshot {
             state.tab = c.tab
             state.dropping = c.dropping
             state.privacy = c.privacy
+            state.activity = c.activity
+            let hub = AgentHub()
+            if c.agents {
+                hub.loadPreview([
+                    .init(id: "1", agent: "Claude Code", project: "adacik", state: .running, detail: "Komut: swift build",
+                          startedAt: Date().addingTimeInterval(-192), updatedAt: Date(), pid: 0),
+                    .init(id: "2", agent: "Claude Code", project: "web-sitesi", state: .done, detail: "Bitti",
+                          startedAt: Date().addingTimeInterval(-600), updatedAt: Date(), pid: 0),
+                ], approval: c.approval)
+            }
+            let usage = UsageModel()
+            usage.loadPreview(UsageTotals(replies: 48, input: 120_000, output: 86_000, cacheWrite: 300_000, cacheRead: 1_900_000))
+            let timer = TimerModel()
+            if c.timerRunning { timer.loadPreview(remaining: 754, total: 1500, phase: .focus) }
+            let calendar = CalendarModel()
+            let day = Calendar.current.startOfDay(for: Date())
+            func at(_ h: Double) -> Date { day.addingTimeInterval(h * 3600) }
+            calendar.loadPreview([
+                .init(id: "1", title: "Haftalık ekip toplantısı", start: Date().addingTimeInterval(4 * 60), end: Date().addingTimeInterval(34 * 60),
+                      allDay: false, color: .orange, link: URL(string: "https://meet.google.com/abc")),
+                .init(id: "2", title: "Öğle yemeği", start: Date().addingTimeInterval(2 * 3600), end: Date().addingTimeInterval(3 * 3600),
+                      allDay: false, color: .green, link: nil),
+                .init(id: "3", title: "Proje sunumu", start: Date().addingTimeInterval(5 * 3600), end: Date().addingTimeInterval(6 * 3600),
+                      allDay: false, color: .blue, link: nil),
+            ], access: c.calendarAccess)
             let shelf = ShelfModel(persist: false)
             shelf.loadPreview(c.files)
             let mirror = MirrorModel()
@@ -120,7 +185,8 @@ enum Snapshot {
                 if !float {
                     Rectangle().fill(Color.black).frame(width: 179, height: 32) // physical notch
                 }
-                IslandView(state: state, model: model, power: power, shelf: shelf, mirror: mirror, outputs: outputs)
+                IslandView(state: state, model: model, power: power, shelf: shelf, mirror: mirror, outputs: outputs,
+                       timer: timer, calendar: calendar, agents: hub, usage: usage, awake: KeepAwake())
             }
             .frame(width: size.width, height: c.expanded ? size.height : 110)
             let renderer = ImageRenderer(content: view)

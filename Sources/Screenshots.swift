@@ -206,6 +206,7 @@ struct ScreenshotPageView: View {
     let onDone: () -> Void
 
     @State private var copied = false
+    @State private var textState: String?
     /// Where a clipboard screenshot was saved, once the user saved it.
     @State private var saved: URL?
 
@@ -235,6 +236,20 @@ struct ScreenshotPageView: View {
                 action(copied ? "checkmark" : "doc.on.doc", copied ? "Kopyalandı" : "Kopyala") {
                     ScreenshotActions.copy(file)
                     withAnimation { copied = true }
+                }
+                action("text.viewfinder", textState ?? "Metni kopyala") {
+                    textState = "Okunuyor…"
+                    let source = file
+                    Task { @MainActor in
+                        // Text recognition runs on this Mac (Vision); nothing is sent anywhere.
+                        if let text = await OnDeviceAI.recognizeText(in: source) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(text, forType: .string)
+                            withAnimation { textState = "Metin kopyalandı" }
+                        } else {
+                            withAnimation { textState = "Metin bulunamadı" }
+                        }
+                    }
                 }
                 action("pencil.tip.crop.circle", "Düzenle") { ScreenshotActions.edit(saveIfNeeded() ?? file); onDone() }
                 action("tray.and.arrow.down", shelf.items.contains(file.standardizedFileURL) ? "Rafta" : "Rafa ekle") {

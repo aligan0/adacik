@@ -7,7 +7,7 @@ OUT=build/universal
 APP="$OUT/Adacık.app"
 rm -rf "$OUT"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" -o "$OUT/Adacik-$arch" Sources/*.swift
+  swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" -Xlinker -weak_framework -Xlinker FoundationModels -o "$OUT/Adacik-$arch" Sources/*.swift
 done
 lipo -create -output "$APP/Contents/MacOS/Adacik" "$OUT/Adacik-arm64" "$OUT/Adacik-x86_64"
 cp Info.plist "$APP/Contents/Info.plist"

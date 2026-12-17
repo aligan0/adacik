@@ -24,6 +24,16 @@ MacBook'un kamera çentiğini müzik, bildirimler ve dosyalar için canlı bir a
 - **Kamera / mikrofon:** kullanımdayken çentikte yeşil (kamera) / turuncu (mikrofon) nokta yanar; mikrofonu kullanan uygulamanın adı gösterilir
 - **Düşük pil:** pilde %20 ve %10'a inince kırmızı, sallanan pil uyarısı
 - **Wi-Fi / internet:** bağlantı kopunca ve geri gelince kısa bildirim (uykudan uyanırken gösterilmez)
+- **Zamanlayıcı / Pomodoro:** adadan 1-30 dk zamanlayıcı veya 25+5 Pomodoro; kapalı adada kalan süre görünür, bitince ses ve bildirim
+- **Takvim:** bugünün etkinlikleri, toplantıdan 5 dk önce hatırlatma, Zoom / Meet / Teams bağlantısına tek tıkla katılma (izin isteğe bağlı)
+- **İndirme ilerlemesi:** Safari veya Chrome'da dosya inerken çentiğin yanında ilerleme, bitince bildirim
+- **Renk seçici:** ekrandan renk al, renk kodu panoya kopyalansın
+- **Yapay zekâ ajanları:** Claude Code çalışırken çentikte geçen süre, bitince bildirim, izin isterse adada "İzin ver / Reddet" (cevaplanmayan izin terminale düşer, hiçbir şey kendiliğinden onaylanmaz); "Pencereye git" ile ajanın terminaline geç. Codex için bitti bildirimi. Bağlantı yalnızca Ayarlar'dan "Bağla" denince kurulur.
+- **Kullanım sayacı:** Claude Code'un bu Mac'teki kayıtlarından bugünkü yanıt ve token sayısı
+- **Mac içi yapay zekâ:** ekran görüntüsündeki metni kopyala (Vision); macOS 26'da panodaki metni özetle, İngilizceye / Türkçeye çevir, düzelt (Apple Intelligence, internetsiz)
+- **Uyanık kal:** fincan butonuyla Mac uyumasın; ajan çalışırken kendiliğinden
+- **Cam görünüm:** macOS 26'da çentiksiz Mac'lerde sistemin cam malzemesi (isteğe bağlı)
+- **Ayarlar penceresi:** tüm özellikler, açılma gecikmesi, şarkı adını hep göster, raftaki dosyaları otomatik kaldırma
 - Menü çubuğu → Animasyonları dene ile tüm bildirimler önizlenebilir
 - Spotify ve Apple Music desteklenir; hangisi çalıyorsa onu gösterir
 - Çentiği olmayan ekranlarda ada, menü çubuğunun ortasında görünür
@@ -35,7 +45,7 @@ MacBook'un kamera çentiğini müzik, bildirimler ve dosyalar için canlı bir a
 
 ## İzinler
 
-Yalnızca **Otomasyon** izni gerekir (Spotify / Müzik'i kontrol etmek için). İlk açılışta macOS sorar.
+Yalnızca **Otomasyon** izni gerekir (Spotify / Müzik'i kontrol etmek için). İlk açılışta macOS sorar. Takvim izni yalnızca takvim sekmesini kullanırsan istenir.
 
 Şarkı sözleri varsayılan olarak kapalıdır. Menüden açılırsa çalan şarkının adı, sanatçısı, albümü ve süresi lrclib.net'e gönderilir.
 
@@ -52,6 +62,10 @@ Hesap, reklam, izleme yok. Ayrıntılar: [GIZLILIK.md](GIZLILIK.md)
 ## Lisans
 
 [MIT](LICENSE). Yazılım olduğu gibi, hiçbir garanti verilmeden sunulur.
+
+## Yapay zekâ ajanı izinleri
+
+Adadan verilen her izin, terminalde verilmiş gibi geçerlidir: ajan o komutu çalıştırır. İzin vermeden önce komutun tamamını oku (uzun komutlar kaydırılarak okunur, hiçbir kısmı gizlenmez). Adacık hiçbir isteği kendiliğinden onaylamaz; cevaplanmayan istek terminale düşer. Verilen izinlerin sorumluluğu kullanıcıya aittir ([MIT lisansı](LICENSE): yazılım garantisiz sunulur).
 
 ## Yasal not
 

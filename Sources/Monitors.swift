@@ -21,6 +21,34 @@ enum Prefs {
     static var network: Bool { get { bool("network", true) } set { set("network", newValue) } }
     static var shelf: Bool { get { bool("shelf", true) } set { set("shelf", newValue) } }
     static var screenshots: Bool { get { bool("screenshots", true) } set { set("screenshots", newValue) } }
+    static var downloads: Bool { get { bool("downloads", true) } set { set("downloads", newValue) } }
+    static var calendar: Bool { get { bool("calendarTab", true) } set { set("calendarTab", newValue) } }
+    static var meetingReminder: Bool { get { bool("meetingReminder", true) } set { set("meetingReminder", newValue) } }
+    static var timer: Bool { get { bool("timerTab", true) } set { set("timerTab", newValue) } }
+    static var timerSound: Bool { get { bool("timerSound", true) } set { set("timerSound", newValue) } }
+    static var aiTab: Bool { get { bool("aiTab", true) } set { set("aiTab", newValue) } }
+    static var agentNotices: Bool { get { bool("agentNotices", true) } set { set("agentNotices", newValue) } }
+    static var agentApprovals: Bool { get { bool("agentApprovals", true) } set { set("agentApprovals", newValue) } }
+    static var keepAwakeForAgents: Bool { get { bool("keepAwakeForAgents", true) } set { set("keepAwakeForAgents", newValue) } }
+    static var aiUsage: Bool { get { bool("aiUsage", true) } set { set("aiUsage", newValue) } }
+    /// macOS 26: the floating island uses Liquid Glass instead of solid black.
+    static var liquidGlass: Bool { get { bool("liquidGlass", false) } set { set("liquidGlass", newValue) } }
+    static var colorPicker: Bool { get { bool("colorPicker", true) } set { set("colorPicker", newValue) } }
+    /// Collapsed island keeps showing the song title instead of only the artwork.
+    static var alwaysShowTitle: Bool { get { bool("alwaysShowTitle", false) } set { set("alwaysShowTitle", newValue) } }
+
+    private static func int(_ key: String, _ fallback: Int) -> Int {
+        UserDefaults.standard.object(forKey: key) as? Int ?? fallback
+    }
+    static var meetingLead: Int { get { int("meetingLead", 5) } set { UserDefaults.standard.set(newValue, forKey: "meetingLead") } }
+    static var focusMinutes: Int { get { int("focusMinutes", 25) } set { UserDefaults.standard.set(newValue, forKey: "focusMinutes") } }
+    static var breakMinutes: Int { get { int("breakMinutes", 5) } set { UserDefaults.standard.set(newValue, forKey: "breakMinutes") } }
+    /// Shelf entries older than this many hours are removed; 0 keeps them.
+    static var shelfAutoClearHours: Int { get { int("shelfAutoClearHours", 0) } set { UserDefaults.standard.set(newValue, forKey: "shelfAutoClearHours") } }
+    /// Delay before the island opens under the pointer, in milliseconds.
+    /// Seconds an approval waits on the island before it goes back to the terminal.
+    static var agentApprovalWait: Int { get { int("agentApprovalWait", 45) } set { UserDefaults.standard.set(newValue, forKey: "agentApprovalWait") } }
+    static var hoverDelayMs: Int { get { int("hoverDelayMs", 50) } set { UserDefaults.standard.set(newValue, forKey: "hoverDelayMs") } }
 }
 
 // MARK: - Transient notifications shown on the island
@@ -38,6 +66,11 @@ enum IslandNotice: Equatable {
     case network(connected: Bool, label: String)
     case privacy(camera: Bool, app: String?)
     case screenshot(url: URL)
+    case timerDone(title: String, subtitle: String, rest: Bool)
+    case meeting(title: String, minutes: Int)
+    case download(name: String)
+    case color(hex: String, red: Double, green: Double, blue: Double)
+    case agent(title: String, project: String, waiting: Bool)
 
     var isVolume: Bool { if case .volume = self { return true } else { return false } }
     var isScreenshot: Bool { if case .screenshot = self { return true } else { return false } }

@@ -174,7 +174,7 @@ footer a{color:var(--mute)}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
           Mac için ücretsiz indir
         </a>
-        <span class="meta" id="dlmeta">Sürüm 1.1 · 1,6 MB · macOS 14 ve üzeri · Çentikli ve çentiksiz tüm Mac'ler</span>
+        <span class="meta" id="dlmeta">Sürüm 1.3 · 2,4 MB · macOS 14 ve üzeri · Çentikli ve çentiksiz tüm Mac'ler</span>
       </div>
     </div>
 
@@ -212,11 +212,11 @@ footer a{color:var(--mute)}
 <section class="band feat" id="ozellikler">
   <div class="wrap">
     <h2>Çentiğin etrafındaki boş alan, en çok kullandığın yer olur.</h2>
-    <p class="intro">Ada kendiliğinden büyür, işini görür ve geri küçülür. Her özellik menü çubuğundaki simgeden ayrı ayrı açılıp kapatılabilir.</p>
+    <p class="intro">Ada kendiliğinden büyür, işini görür ve geri küçülür. Her özellik Ayarlar penceresinden ayrı ayrı açılıp kapatılabilir.</p>
     <div id="groups"></div>
 
     <div class="facts">
-      <div><b>15</b><span>özellik, her biri ayrı açılıp kapanır</span></div>
+      <div><b>25</b><span>özellik, her biri ayrı açılıp kapanır</span></div>
       <div><b>Her Mac</b><span>çentikli ya da çentiksiz, Apple Silicon ya da Intel</span></div>
       <div><b>0 ₺</b><span>ücretsiz ve açık kaynak</span></div>
       <div><b>0</b><span>hesap, reklam ya da veri toplama</span></div>
@@ -264,6 +264,9 @@ footer a{color:var(--mute)}
       <div><b>Kamera</b><span>Ayna butonuna ilk tıkladığında</span><span>Görüntün yalnızca adada gösterilir, kaydedilmez. Ada kapanınca kamera kapanır.</span></div>
       <div><b>Masaüstü klasörü</b><span>İlk açılışta</span><span>Yeni ekran görüntülerini fark edip önizlemesini göstermek.</span></div>
       <div><b>Hiçbiri</b><span>Hiç sorulmaz</span><span>Pil, şarj, AirPods, ses, Wi-Fi ve kamera/mikrofon göstergesi izin gerektirmez. Bu bilgiler Mac'ten dışarı çıkmaz.</span></div>
+      <div><b>Takvim</b><span>Takvim sekmesinde "Erişim ver"e bastığında</span><span>Bugünün etkinlikleri yalnızca adada gösterilir ve toplantı hatırlatması için kullanılır; hiçbir yere gönderilmez.</span></div>
+      <div><b>Yapay zekâ</b><span>Ayarlar'da "Bağla" veya bir yapay zekâ butonuna bastığında</span><span>Claude Code olayları Mac içindeki yerel bir soketten gelir; token sayısı yerel kayıtlardan okunur; özet ve çeviri Apple Intelligence ile Mac'te yapılır. İnternete hiçbir şey gitmez.</span></div>
+      <div><b>İndirmeler</b><span>Hiç sorulmaz</span><span>Tarayıcının yayınladığı indirme ilerlemesi okunur; dosyaların içeriğine bakılmaz.</span></div>
       <div><b>Pano</b><span>Hiç sorulmaz</span><span>Ekran görüntüsü panoya alındığında önizlemesini göstermek için yalnızca panodaki verinin türüne bakılır; metinler ve diğer içerikler okunmaz. Görüntü, rafta gösterilebilmesi için yalnızca senin Mac'inde saklanır.</span></div>
     </div>
   </div>
@@ -394,6 +397,18 @@ footer a{color:var(--mute)}
       ["notice_lowbattery", "Düşük pil", "%20 ve %10'a inince kırmızı uyarı ve kalan süre.", "n"],
       ["notice_online", "Wi-Fi ve internet", "Bağlantı kopunca ve geri gelince haber verir; uykudan uyanırken sessiz kalır.", "n"],
     ]],
+    ["Yapay zekâ", [
+      ["ai_approval", "Ajan izinleri adada", "Claude Code bir komut için izin isteyince ada sorar: İzin ver ya da Reddet. Cevap vermezsen soru terminale düşer; hiçbir şey kendiliğinden onaylanmaz.", "wide"],
+      ["ai_page", "Ajanlar ve kullanım", "Çalışan Claude Code oturumları, şu an ne yaptıkları ve geçen süre. Bugünkü token kullanımı Mac'teki kayıtlardan sayılır. Fincan butonu Mac'i uyanık tutar.", "tall"],
+      ["activity_agent", "Çentikte ajan", "Ajan çalışırken çentiğin yanında süre akar, onay beklerken turuncu olur.", "n"],
+      ["notice_agent", "Bitince haber", "Uzun bir görev bitince ada parlar ve ses verir; Codex için de çalışır.", "n"],
+    ]],
+    ["Odak ve takvim", [
+      ["timer_running", "Zamanlayıcı ve Pomodoro", "Adadan tek tıkla 1-30 dakikalık zamanlayıcı ya da 25+5 Pomodoro başlat. Ada kapalıyken kalan süre çentiğin yanında akar, süre dolunca ses ve bildirim gelir.", "wide"],
+      ["calendar_page", "Takvim", "Bugünün etkinlikleri adada. Toplantıdan 5 dakika önce hatırlatır; Zoom, Meet ve Teams bağlantılarına tek tıkla katıl. Etkinlikler Mac'ten çıkmaz.", "tall"],
+      ["activity_download", "İndirme ilerlemesi", "Safari veya Chrome'da dosya inerken ilerleme çentiğin yanında görünür, bitince haber verir.", "n"],
+      ["notice_color", "Renk seçici", "Adadaki damlalıkla ekrandan herhangi bir rengi al; renk kodu panoya kopyalanır.", "n"],
+    ]],
     ["Araçlar", [
       ["shelf", "Dosya rafı", "Dosyaları çentiğe sürükle, sonra raftan istediğin yere bırak. Hepsini tek tıkla AirDrop ile gönder.", "wide"],
       ["screenshot_notice", "Ekran görüntüsü önizlemesi", "Ekran görüntüsü alınca ada aşağı açılır: kopyala, düzenle, rafa ekle ya da sürükle. Panoya alınanlar da dahil.", "tall"],
@@ -416,6 +431,8 @@ footer a{color:var(--mute)}
     ["WhatsApp, Mail gibi uygulamaların bildirimlerini gösterebilir mi?", "Hayır. macOS, başka uygulamaların bildirimlerini okumaya izin vermiyor."],
     ["Pil ömrünü etkiler mi?", "Adacık çoğu zaman bekler ve yalnızca bir şey değiştiğinde çalışır. Ada kapalıyken müzik durumunu birkaç saniyede bir kontrol eder."],
     ["Bilgisayar açılınca kendiliğinden başlasın istiyorum.", "Menü çubuğundaki kapsül simgesine tıkla ve \"Girişte başlat\"ı işaretle."],
+    ["Claude Code ayarlarımı bozar mı?", "Hayır. Adacık yalnızca sen Ayarlar'da \"Bağla\"ya basınca ~/.claude/settings.json dosyasına kendi kayıtlarını ekler, önce dosyanın yedeğini alır ve diğer ayarlarına dokunmaz. Adacık kapalıyken Claude Code her zamanki gibi çalışır. \"Kaldır\" ile kayıtlar silinir."],
+    ["Özet ve çeviri için internet gerekir mi?", "Hayır. macOS 26 ve Apple Intelligence açık bir Mac'te özet ve çeviri tamamen Mac'te yapılır. Ekran görüntüsünden metin okuma macOS 14'ten itibaren çalışır."],
     ["Nasıl kaldırırım?", "Menü çubuğundaki simgeden \"Adacık'tan Çık\"a bas, sonra Uygulamalar klasöründen Adacık'ı çöpe at."],
   ];
   document.getElementById("faq").innerHTML = faq.map(([q, a]) =>

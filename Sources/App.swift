@@ -42,30 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(title)
         menu.addItem(.separator())
 
-        let header = NSMenuItem(title: "Kontrol edilecek oynatıcılar", action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        menu.addItem(header)
-        for kind in PlayerKind.allCases {
-            let item = NSMenuItem(title: kind.displayName, action: #selector(toggleKind(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = kind.rawValue
-            item.state = kind.isEnabled ? .on : .off
-            item.indentationLevel = 1
-            menu.addItem(item)
-        }
-
+        let settings = NSMenuItem(title: "Ayarlar…", action: #selector(showSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
         menu.addItem(.separator())
-        addToggle(menu, "Şarkı sözleri", Prefs.lyrics, #selector(toggleLyrics))
-        addToggle(menu, "Sözleri adada göster", Prefs.lyricsOnIsland, #selector(toggleLyricsOnIsland), indent: 1)
-        addToggle(menu, "Şarj bildirimi", Prefs.chargeNotice, #selector(toggleCharge))
-        addToggle(menu, "AirPods / kulaklık bildirimi", Prefs.deviceNotice, #selector(toggleDevice))
-        addToggle(menu, "Düşük pil uyarısı", Prefs.lowBattery, #selector(toggleLowBattery))
-        addToggle(menu, "Ses seviyesi göstergesi", Prefs.volumeHUD, #selector(toggleVolume))
-        addToggle(menu, "Kamera / mikrofon göstergesi", Prefs.privacy, #selector(togglePrivacy))
-        addToggle(menu, "Wi-Fi / internet bildirimi", Prefs.network, #selector(toggleNetwork))
-        addToggle(menu, "Dosya rafı (çentiğe sürükle)", Prefs.shelf, #selector(toggleShelf))
-        addToggle(menu, "Ekran görüntüsü önizlemesi", Prefs.screenshots, #selector(toggleScreenshots))
-        addToggle(menu, "Açılırken titreşim (trackpad)", Prefs.haptics, #selector(toggleHaptics))
 
         let demo = NSMenuItem(title: "Animasyonları dene", action: nil, keyEquivalent: "")
         let demoMenu = NSMenu()
@@ -78,7 +58,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              ("Mikrofon açıldı", #selector(demoMic)),
                              ("Wi-Fi koptu", #selector(demoOffline)),
                              ("Wi-Fi bağlandı", #selector(demoOnline)),
-                             ("Ekran görüntüsü", #selector(demoScreenshot))] {
+                             ("Ekran görüntüsü", #selector(demoScreenshot)),
+                             ("Zamanlayıcı bitti", #selector(demoTimer)),
+                             ("Toplantı hatırlatması", #selector(demoMeeting)),
+                             ("Dosya indirme", #selector(demoDownload)),
+                             ("Renk seçildi", #selector(demoColor)),
+                             ("Yapay zekâ ajanı bitti", #selector(demoAgent))] {
             let item = NSMenuItem(title: title, action: sel, keyEquivalent: "")
             item.target = self
             demoMenu.addItem(item)
@@ -86,11 +71,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         demo.submenu = demoMenu
         menu.addItem(demo)
         menu.addItem(.separator())
-
-        let login = NSMenuItem(title: "Girişte başlat", action: #selector(toggleLogin), keyEquivalent: "")
-        login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
 
         let welcome = NSMenuItem(title: "Nasıl kullanılır…", action: #selector(showWelcome), keyEquivalent: "")
         welcome.target = self
@@ -108,36 +88,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(NSMenuItem(title: "Adacık'tan Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
-    @objc private func toggleKind(_ sender: NSMenuItem) {
-        guard let raw = sender.representedObject as? String, let kind = PlayerKind(rawValue: raw) else { return }
-        kind.isEnabled.toggle()
-        controller.model.refresh(force: true)
+    @objc private func showSettings() {
+        let c = controller!
+        SettingsWindow.show(actions: SettingsActions(
+            layoutChanged: { c.state.prefsVersion += 1 },
+            lyricsChanged: { c.model.lyricsPreferenceChanged() },
+            playersChanged: { c.model.refresh(force: true) },
+            privacyChanged: { c.refreshPrivacy() },
+            screenshotsChanged: { c.setScreenshotWatching($0) },
+            downloadsChanged: { c.setDownloadsWatching($0) },
+            calendarChanged: { c.setCalendarEnabled($0) },
+            connectAgents: { c.connectAgents() },
+            usageChanged: { c.usage.refresh() }))
     }
 
-    private func addToggle(_ menu: NSMenu, _ title: String, _ on: Bool, _ action: Selector, indent: Int = 0) {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        item.target = self
-        item.state = on ? .on : .off
-        item.indentationLevel = indent
-        menu.addItem(item)
-    }
-
-    @objc private func toggleHaptics() { Prefs.haptics.toggle() }
-    @objc private func toggleCharge() { Prefs.chargeNotice.toggle() }
-    @objc private func toggleDevice() { Prefs.deviceNotice.toggle() }
-    @objc private func toggleLowBattery() { Prefs.lowBattery.toggle() }
-    @objc private func toggleVolume() { Prefs.volumeHUD.toggle() }
-    @objc private func toggleNetwork() { Prefs.network.toggle() }
-    @objc private func toggleShelf() { Prefs.shelf.toggle(); controller.state.prefsVersion += 1 }
-    @objc private func togglePrivacy() {
-        Prefs.privacy.toggle()
-        controller.refreshPrivacy()
-    }
-
-    @objc private func toggleScreenshots() {
-        Prefs.screenshots.toggle()
-        controller.setScreenshotWatching(Prefs.screenshots)
-    }
+    @objc private func demoTimer() { controller.showDemo(.timerDone(title: "Süre doldu", subtitle: "Zamanlayıcı", rest: false)) }
+    @objc private func demoMeeting() { controller.showDemo(.meeting(title: "Haftalık ekip toplantısı", minutes: 5)) }
+    @objc private func demoDownload() { controller.demoDownload() }
+    @objc private func demoAgent() { controller.showDemo(.agent(title: "Bitti · 3 dk 12 sn", project: "adacik", waiting: false)) }
+    @objc private func demoColor() { controller.showDemo(.color(hex: "#FF8A3D", red: 1, green: 0.54, blue: 0.24)) }
 
     /// Writes a sample image to the temp folder and shows it like a fresh screenshot.
     @objc private func demoScreenshot() {
@@ -162,16 +131,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func demoOffline() { controller.showDemo(.network(connected: false, label: "Wi-Fi")) }
     @objc private func demoOnline() { controller.showDemo(.network(connected: true, label: "Ev Wi-Fi")) }
 
-    @objc private func toggleLyrics() {
-        Prefs.lyrics.toggle()
-        controller.model.lyricsPreferenceChanged()
-    }
-
-    @objc private func toggleLyricsOnIsland() {
-        Prefs.lyricsOnIsland.toggle()
-        controller.state.prefsVersion += 1
-    }
-
     @objc private func demoCharge() { controller.showPowerNotice(pluggedIn: true) }
     @objc private func demoUnplug() { controller.showPowerNotice(pluggedIn: false) }
     @objc private func showAbout() {
@@ -190,22 +149,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.showDeviceNotice(name: "AirPods Pro", battery: [
             BatteryPart(label: "Sol", level: 82), BatteryPart(label: "Sağ", level: 78), BatteryPart(label: "Kutu", level: 64),
         ])
-    }
-
-    @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = "Giriş öğesi ayarlanamadı"
-            alert.informativeText = error.localizedDescription
-            NSApp.activate(ignoringOtherApps: true)
-            alert.runModal()
-        }
     }
 
     @objc private func openAutomation() {

@@ -47,6 +47,11 @@ struct IslandView: View {
     @ObservedObject var shelf: ShelfModel
     @ObservedObject var mirror: MirrorModel
     @ObservedObject var outputs: OutputDevices
+    @ObservedObject var timer: TimerModel
+    @ObservedObject var calendar: CalendarModel
+    @ObservedObject var agents: AgentHub
+    @ObservedObject var usage: UsageModel
+    @ObservedObject var awake: KeepAwake
 
     var body: some View {
         let m = IslandLayout.mode(state, model)
@@ -56,7 +61,7 @@ struct IslandView: View {
         let shape = NotchShape(topRadius: IslandLayout.topRadius(m), bottomRadius: bottom, floating: state.floating)
 
         ZStack(alignment: .top) {
-            shape.fill(Color.black)
+            background(shape)
             content(m)
         }
         .frame(width: size.width, height: size.height)
@@ -78,10 +83,21 @@ struct IslandView: View {
         .tint(model.tint)
     }
 
+    /// Solid black blends with the notch; without a notch, macOS 26 can use Liquid Glass.
+    @ViewBuilder private func background(_ shape: NotchShape) -> some View {
+        if state.floating && Prefs.liquidGlass, #available(macOS 26.0, *) {
+            shape.fill(Color.black.opacity(0.35))
+                .glassEffect(.regular.tint(Color.black.opacity(0.25)), in: shape)
+        } else {
+            shape.fill(Color.black)
+        }
+    }
+
     private func glow(_ m: IslandMode) -> Color {
         switch m {
         case .expanded: return .black.opacity(0.55)
         case .peek, .lyrics: return .black.opacity(0.3)
+        case .activity: return .black.opacity(0.25)
         case .notice:
             switch state.notice {
             case .power(true, _, _): return Color.green.opacity(0.55)
@@ -90,6 +106,11 @@ struct IslandView: View {
             case .privacy(let camera, _): return (camera ? PrivacyColors.camera : PrivacyColors.mic).opacity(0.4)
             case .volume: return .white.opacity(0.1)
             case .screenshot: return .black.opacity(0.35)
+            case .timerDone(_, _, let rest): return (rest ? ExtraColors.rest : ExtraColors.timer).opacity(0.5)
+            case .meeting: return ExtraColors.green.opacity(0.45)
+            case .download: return ExtraColors.download.opacity(0.4)
+            case .color(_, let r, let g, let b): return Color(red: r, green: g, blue: b).opacity(0.55)
+            case .agent(_, _, let waiting): return (waiting ? ExtraColors.waiting : ExtraColors.agent).opacity(0.5)
             default: return .white.opacity(0.18)
             }
         default: return .clear
@@ -122,6 +143,12 @@ struct IslandView: View {
             LiveBar(model: model, notch: notch, privacy: state.privacy, showTitle: state.floating)
                 .padding(.horizontal, IslandLayout.topRadius(.live))
                 .transition(.opacity)
+        case .activity:
+            if let activity = state.activity {
+                ActivityBar(activity: activity, notch: notch, showTitle: state.floating)
+                    .padding(.horizontal, IslandLayout.topRadius(.activity))
+                    .transition(.opacity)
+            }
         case .lyrics:
             VStack(spacing: 0) {
                 LiveBar(model: model, notch: notch, privacy: state.privacy)
@@ -161,6 +188,16 @@ struct IslandView: View {
                     PrivacyNoticeView(camera: camera, app: app, notch: notch)
                 case .screenshot(let url):
                     ScreenshotNoticeView(url: url, image: state.screenshotImage, notch: notch)
+                case .timerDone(let title, let subtitle, let rest):
+                    TimerDoneNoticeView(title: title, subtitle: subtitle, rest: rest, notch: notch)
+                case .meeting(let title, let minutes):
+                    MeetingNoticeView(title: title, minutes: minutes, notch: notch)
+                case .download(let name):
+                    DownloadNoticeView(name: name, notch: notch)
+                case .color(let hex, let r, let g, let b):
+                    ColorNoticeView(hex: hex, color: Color(red: r, green: g, blue: b), notch: notch)
+                case .agent(let title, let project, let waiting):
+                    AgentNoticeView(title: title, project: project, waiting: waiting, notch: notch)
                 case nil:
                     Color.clear
                 }
@@ -169,7 +206,8 @@ struct IslandView: View {
             .transition(.opacity.animation(.easeOut(duration: 0.2).delay(0.08)))
         case .expanded:
             ExpandedView(model: model, power: power, state: state, shelf: shelf, mirror: mirror,
-                         outputs: outputs, notch: notch)
+                         outputs: outputs, timer: timer, calendar: calendar, agents: agents, usage: usage,
+                         awake: awake, notch: notch)
                 .transition(.asymmetric(
                     insertion: .opacity.combined(with: .scale(scale: 0.9, anchor: .top))
                         .animation(.spring(response: 0.4, dampingFraction: 0.8).delay(0.06)),
@@ -228,6 +266,11 @@ private struct ExpandedView: View {
     @ObservedObject var shelf: ShelfModel
     @ObservedObject var mirror: MirrorModel
     @ObservedObject var outputs: OutputDevices
+    @ObservedObject var timer: TimerModel
+    @ObservedObject var calendar: CalendarModel
+    @ObservedObject var agents: AgentHub
+    @ObservedObject var usage: UsageModel
+    @ObservedObject var awake: KeepAwake
     let notch: CGSize
 
     var body: some View {
@@ -251,6 +294,15 @@ private struct ExpandedView: View {
             } else if state.tab == .shelf {
                 ShelfView(shelf: shelf, dropping: state.dropping)
                     .transition(.opacity)
+            } else if state.tab == .timer {
+                TimerPageView(timer: timer)
+                    .transition(.opacity)
+            } else if state.tab == .calendar {
+                CalendarPageView(calendar: calendar)
+                    .transition(.opacity)
+            } else if state.tab == .ai {
+                AIPageView(hub: agents, usage: usage, awake: awake) { state.connectAgents?() }
+                    .transition(.opacity)
             } else if model.needsAutomationPermission {
                 MessageView(
                     icon: "lock.shield",
@@ -266,9 +318,12 @@ private struct ExpandedView: View {
     }
 
     // Items beside the physical notch.
+    private var hasTabs: Bool { Prefs.shelf || Prefs.calendar || Prefs.timer || Prefs.aiTab }
+    private var tabCount: Int { 1 + [Prefs.shelf, Prefs.calendar, Prefs.timer, Prefs.aiTab].filter { $0 }.count }
+
     private var topRow: some View {
-        HStack(spacing: 4) {
-            if Prefs.shelf {
+        HStack(spacing: 2) {
+            if hasTabs {
                 tabButton(.media, help: "Müzik") {
                     if let icon = model.kind?.icon {
                         Image(nsImage: icon).resizable().frame(width: 15, height: 15)
@@ -276,25 +331,51 @@ private struct ExpandedView: View {
                         Image(systemName: "music.note").font(.system(size: 11, weight: .semibold))
                     }
                 }
-                tabButton(.shelf, help: "Dosya rafı") {
-                    Image(systemName: shelf.items.isEmpty ? "tray" : "tray.full.fill")
-                        .font(.system(size: 11, weight: .semibold))
-                        .overlay(alignment: .topTrailing) {
-                            if !shelf.items.isEmpty {
-                                Text("\(shelf.items.count)")
-                                    .font(.system(size: 7.5, weight: .bold))
-                                    .foregroundStyle(.black)
-                                    .padding(.horizontal, 3)
-                                    .frame(minWidth: 11, minHeight: 11)
-                                    .background(Capsule().fill(.white))
-                                    .offset(x: 6, y: -5)
+                if Prefs.shelf {
+                    tabButton(.shelf, help: "Dosya rafı") {
+                        Image(systemName: shelf.items.isEmpty ? "tray" : "tray.full.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .overlay(alignment: .topTrailing) {
+                                if !shelf.items.isEmpty {
+                                    Text("\(shelf.items.count)")
+                                        .font(.system(size: 7.5, weight: .bold))
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 3)
+                                        .frame(minWidth: 11, minHeight: 11)
+                                        .background(Capsule().fill(.white))
+                                        .offset(x: 6, y: -5)
+                                }
                             }
-                        }
+                    }
+                }
+                if Prefs.calendar {
+                    tabButton(.calendar, help: "Takvim") {
+                        Image(systemName: "calendar").font(.system(size: 11, weight: .semibold))
+                    }
+                }
+                if Prefs.timer {
+                    tabButton(.timer, help: "Zamanlayıcı") {
+                        Image(systemName: "timer")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(timer.isActive ? ExtraColors.timer : .white)
+                    }
+                }
+                if Prefs.aiTab {
+                    tabButton(.ai, help: "Yapay zekâ: ajanlar ve araçlar") {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(agents.approvals.isEmpty ? (agents.anyRunning ? ExtraColors.agent : .white) : ExtraColors.waiting)
+                    }
                 }
             } else if let icon = model.kind?.icon {
                 Image(nsImage: icon).resizable().frame(width: 15, height: 15)
             }
-            if power.hasBattery {
+            if power.hasBattery && tabCount >= 5 {
+                // Five tabs leave no room for the percentage; it shows on hover.
+                BatteryIcon(level: Double(power.level), charging: power.isCharging || power.onAC, width: 20)
+                    .help("%\(power.level)" + (power.estimateText.map { " · \($0)" } ?? ""))
+                    .padding(.leading, 4)
+            } else if power.hasBattery {
                 BatteryBadge(level: power.level, charging: power.isCharging || power.onAC,
                              minutes: power.minutesLeft, estimate: power.estimateText)
                     .fixedSize()
@@ -304,6 +385,7 @@ private struct ExpandedView: View {
             if state.privacy.any {
                 PrivacyDots(status: state.privacy)
             }
+            if Prefs.colorPicker { colorButton }
             outputButton
             if model.info != nil && state.tab == .media {
                 ScrubBar(value: model.volume, range: 0...100, tint: .white,
@@ -313,6 +395,19 @@ private struct ExpandedView: View {
             }
             mirrorButton
         }
+    }
+
+    /// Screen color picker: the hex code of the picked color is copied.
+    private var colorButton: some View {
+        Button { state.pickColor?() } label: {
+            Image(systemName: "eyedropper")
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.6))
+                .frame(width: 20, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Renk seçici: ekrandan bir renk al, kodu kopyalansın")
     }
 
     /// Shows the current audio output; opens the device list.
@@ -365,7 +460,7 @@ private struct ExpandedView: View {
             label()
                 .foregroundStyle(.white.opacity(state.tab == tab ? 1 : 0.5))
                 .opacity(state.tab == tab ? 1 : 0.6)
-                .frame(width: 22, height: 22)
+                .frame(width: 21, height: 22)
                 .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(Color.white.opacity(state.tab == tab ? 0.14 : 0)))
                 .contentShape(Rectangle())

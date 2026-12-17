@@ -24,7 +24,16 @@ final class ShelfModel: ObservableObject {
         let fresh = urls.map(\.standardizedFileURL).filter { !items.contains($0) }
         guard !fresh.isEmpty else { return }
         items.append(contentsOf: fresh)
+        var added = addedDates
+        for u in fresh { added[u.path] = Date().timeIntervalSince1970 }
+        addedDates = added
         save()
+    }
+
+    /// When each entry was put on the shelf (for automatic clearing).
+    private var addedDates: [String: Double] {
+        get { UserDefaults.standard.dictionary(forKey: "shelfAdded") as? [String: Double] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "shelfAdded") }
     }
 
     func remove(_ url: URL) {
@@ -39,8 +48,19 @@ final class ShelfModel: ObservableObject {
 
     /// Drops entries whose files were deleted or moved away.
     func prune() {
-        let kept = items.filter { FileManager.default.fileExists(atPath: $0.path) }
+        let hours = Prefs.shelfAutoClearHours
+        let added = addedDates
+        let now = Date().timeIntervalSince1970
+        let kept = items.filter { url in
+            guard FileManager.default.fileExists(atPath: url.path) else { return false }
+            guard hours > 0 else { return true }
+            // Entries from before this setting existed count as added now.
+            let t = added[url.path] ?? now
+            return now - t < Double(hours) * 3600
+        }
         if kept.count != items.count { items = kept; save() }
+        if hours > 0 { addedDates = added.filter { k, _ in kept.contains { $0.path == k } }.merging(
+            Dictionary(uniqueKeysWithValues: kept.filter { added[$0.path] == nil }.map { ($0.path, now) })) { a, _ in a } }
     }
 
     func open(_ url: URL) { NSWorkspace.shared.open(url) }

@@ -1,9 +1,10 @@
 # Markalar ve bağımsızlık bildirimi
 
-Adacık bağımsız, ücretsiz ve açık kaynak bir projedir. **Apple Inc. veya Spotify AB ile bağlantılı değildir; bu şirketler tarafından onaylanmaz, desteklenmez veya sponsor edilmez.**
+Adacık bağımsız, ücretsiz ve açık kaynak bir projedir. **Apple Inc., Spotify AB, Anthropic PBC veya OpenAI ile bağlantılı değildir; bu şirketler tarafından onaylanmaz, desteklenmez veya sponsor edilmez.**
 
-- Apple, Mac, MacBook, macOS, AirPods, AirDrop, Apple Music, SF Symbols ve Dynamic Island, Apple Inc.'in markalarıdır.
+- Apple, Mac, MacBook, macOS, AirPods, AirDrop, Apple Music, Apple Intelligence, Liquid Glass, SF Symbols ve Dynamic Island, Apple Inc.'in markalarıdır.
 - Spotify, Spotify AB'nin markasıdır.
+- Claude ve Claude Code, Anthropic PBC'nin; Codex, OpenAI'ın markasıdır.
 - Bu adlar yalnızca uygulamanın hangi cihaz ve uygulamalarla çalıştığını belirtmek için kullanılır.
 
 ## Ne kullanmıyoruz

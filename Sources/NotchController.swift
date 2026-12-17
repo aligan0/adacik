@@ -25,20 +25,31 @@ final class IslandState: ObservableObject {
     /// Latest screenshot and its thumbnail.
     @Published var screenshot: URL?
     @Published var screenshotImage: NSImage?
+    /// Timer or download shown on the collapsed island.
+    @Published var activity: IslandActivity?
+    /// Starts the screen color picker (set by the controller).
+    var pickColor: (() -> Void)?
+    /// Adds the Claude Code hooks after asking the user (set by the controller).
+    var connectAgents: (() -> Void)?
 }
 
-enum IslandTab { case media, shelf, mirror, output, screenshot }
+enum IslandTab { case media, shelf, calendar, timer, ai, mirror, output, screenshot }
 
-enum IslandMode { case idle, privacy, live, lyrics, peek, notice, expanded }
+enum IslandMode { case idle, privacy, live, lyrics, peek, activity, notice, expanded }
 
 enum IslandLayout {
-    static let expandedWidth: CGFloat = 460
+    static let expandedWidth: CGFloat = 560
     static let expandedPlayerHeight: CGFloat = 160
     static let expandedIdleHeight: CGFloat = 94
     static let shelfHeight: CGFloat = 116
     static let mirrorHeight: CGFloat = 196
     static let outputHeight: CGFloat = 136
-    static let screenshotHeight: CGFloat = 150
+    static let screenshotHeight: CGFloat = 170
+    static let calendarHeight: CGFloat = 140
+    static let timerHeight: CGFloat = 132
+    static let aiHeight: CGFloat = 150
+    /// Wider ears for the collapsed timer / download, so "12:34" fits.
+    static let activityEarExtra: CGFloat = 14
     static let screenshotNoticeHeight: CGFloat = 76
     /// Extra width on each side for the camera / microphone dot.
     static let indicatorExtra: CGFloat = 12
@@ -78,8 +89,10 @@ enum IslandLayout {
         if state.expanded { return .expanded }
         if state.notice != nil { return .notice }
         if state.peeking && model.isLive { return .peek }
+        if state.activity != nil { return .activity }
         if model.isLive {
-            return Prefs.lyricsOnIsland && model.currentLyric != nil ? .lyrics : .live
+            if Prefs.lyricsOnIsland && model.currentLyric != nil { return .lyrics }
+            return Prefs.alwaysShowTitle && !state.floating ? .peek : .live
         }
         return state.privacy.any ? .privacy : .idle
     }
@@ -97,6 +110,9 @@ enum IslandLayout {
         case .live:
             let title = state.floating ? floatTitle : 0
             return CGSize(width: notch.width + 2 * ear + 2 * t + extra + title, height: notch.height)
+        case .activity:
+            let title = state.floating ? floatTitle : 0
+            return CGSize(width: notch.width + 2 * (ear + activityEarExtra) + 2 * t + title, height: notch.height)
         case .lyrics:
             return CGSize(width: max(notch.width + 2 * ear + 2 * t + 120 + extra, 380), height: notch.height + lyricsStrip)
         case .peek:
@@ -114,6 +130,9 @@ enum IslandLayout {
             case .mirror: body = mirrorHeight
             case .output: body = outputHeight
             case .screenshot: body = screenshotHeight
+            case .calendar: body = calendarHeight
+            case .timer: body = timerHeight
+            case .ai: body = aiHeight
             case .media: body = model.hasPlayerContent ? expandedPlayerHeight : expandedIdleHeight
             }
             return CGSize(width: expandedWidth, height: topRowHeight(state) + body)
@@ -244,6 +263,15 @@ final class NotchController {
     let shelf = ShelfModel()
     let mirror = MirrorModel()
     let outputs = OutputDevices()
+    let timerModel = TimerModel()
+    let calendar = CalendarModel()
+    let downloads = DownloadMonitor()
+    let agents = AgentHub()
+    let usage = UsageModel()
+    let awake = KeepAwake()
+    private var activityWatch: [AnyCancellable] = []
+    private var sampler: NSColorSampler?
+    private var sampling = false
     private let screenshots = ScreenshotMonitor()
     private let clipboardShots = ClipboardScreenshotMonitor()
     private var tabWatch: AnyCancellable?
@@ -266,7 +294,9 @@ final class NotchController {
     private var peekTask: Task<Void, Never>?
 
     init() {
-        let hosting = FirstMouseHostingView(rootView: IslandView(state: state, model: model, power: power, shelf: shelf, mirror: mirror, outputs: outputs))
+        let hosting = FirstMouseHostingView(rootView: IslandView(state: state, model: model, power: power, shelf: shelf, mirror: mirror, outputs: outputs,
+                                                               timer: timerModel, calendar: calendar,
+                                                               agents: agents, usage: usage, awake: awake))
         panel.contentView = hosting
         hosting.promiseDestination = { ScreenshotMonitor.screenshotFolder() }
         hosting.onPromisedFiles = { [weak self] point, urls in self?.receivedPromisedFiles(urls, at: point) }
@@ -344,6 +374,7 @@ final class NotchController {
         network.start()
 
         outputs.start()
+        setupExtras()
         screenshots.onScreenshot = { [weak self] url in self?.showScreenshot(url) }
         clipboardShots.onScreenshot = { [weak self] url in self?.showScreenshot(url) }
         if Prefs.screenshots { screenshots.start(); clipboardShots.start() }
@@ -404,6 +435,7 @@ final class NotchController {
 
     private func mouseMoved() {
         if pinned { expand(); return }
+        if sampling { return }
         let p = NSEvent.mouseLocation
         let buttonDown = NSEvent.pressedMouseButtons & 1 != 0
         if !buttonDown {
@@ -442,7 +474,7 @@ final class NotchController {
             ensureTimer(interval: 1.0 / 30)
         } else if !buttonDown && zone.contains(p) {
             if hoverStart == nil { hoverStart = Date() }
-            if let hoverStart, Date().timeIntervalSince(hoverStart) >= 0.05 { expand() }
+            if let hoverStart, Date().timeIntervalSince(hoverStart) >= Double(Prefs.hoverDelayMs) / 1000 { expand() }
             ensureTimer(interval: 1.0 / 30)
         } else if fileDrag {
             hoverStart = nil
@@ -489,6 +521,8 @@ final class NotchController {
             state.dropping = dropping
             if dropping {
                 state.tab = .shelf
+            } else if !agents.approvals.isEmpty && Prefs.aiTab {
+                state.tab = .ai
             } else if fromScreenshot {
                 state.tab = .screenshot
             } else if !model.hasPlayerContent && !shelf.items.isEmpty && Prefs.shelf {
@@ -629,6 +663,160 @@ final class NotchController {
     }
 
     func showDemo(_ notice: IslandNotice) { showNotice(notice, seconds: 3.5) }
+
+    // MARK: Timer, calendar, downloads, color picker
+
+    private func setupExtras() {
+        state.pickColor = { [weak self] in self?.pickColor() }
+        activityWatch = [
+            timerModel.objectWillChange.sink { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.refreshActivity() } }
+            },
+            downloads.objectWillChange.sink { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.refreshActivity() } }
+            },
+            agents.objectWillChange.sink { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.refreshActivity() } }
+            },
+        ]
+        state.connectAgents = { [weak self] in self?.connectAgents() }
+        agents.onDone = { [weak self] s in
+            let seconds = Int(Date().timeIntervalSince(s.startedAt))
+            self?.showNotice(.agent(title: seconds >= 5 ? "Bitti · \(elapsedText(seconds))" : "\(s.agent) bitti", project: s.project,
+                                    waiting: false), seconds: 4)
+            if Prefs.timerSound { NSSound(named: "Glass")?.play() }
+        }
+        agents.onWaiting = { [weak self] s in
+            self?.showNotice(.agent(title: "Onay bekliyor", project: s.project, waiting: true), seconds: 4)
+            if Prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+        }
+        agents.onApproval = { [weak self] in
+            guard let self, self.state.expanded else { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { self.state.tab = .ai }
+        }
+        agents.start()
+        usage.start()
+        timerModel.onFinish = { [weak self] phase in self?.timerFinished(phase) }
+        calendar.onReminder = { [weak self] event, minutes in
+            self?.showNotice(.meeting(title: event.title, minutes: minutes), seconds: 8)
+            if Prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+        }
+        if Prefs.calendar { calendar.start() }
+        downloads.onFinished = { [weak self] name in
+            guard Prefs.downloads else { return }
+            self?.showNotice(.download(name: name), seconds: 3.5)
+        }
+        if Prefs.downloads { downloads.start() }
+    }
+
+    func setDownloadsWatching(_ on: Bool) {
+        if on { downloads.start() } else { downloads.stop() }
+        refreshActivity()
+    }
+
+    func setCalendarEnabled(_ on: Bool) {
+        if on { calendar.start() }
+        if !on && state.tab == .calendar { state.tab = .media }
+    }
+
+    func refreshActivity() {
+        awake.agents(running: agents.anyRunning)
+        var next: IslandActivity?
+        let focus = agents.focus
+        if let f = focus, f.state == .waiting {
+            next = .agent(project: f.project, waiting: true, elapsed: 0)
+        } else if Prefs.downloads, let d = downloads.current {
+            next = .download(name: d.name, fraction: d.fraction)
+        } else if timerModel.isActive {
+            next = .timer(remaining: Int(timerModel.remaining.rounded(.up)), fraction: timerModel.fraction,
+                          label: timerModel.label, paused: timerModel.isPaused, rest: timerModel.phase == .rest)
+        } else if let f = focus {
+            next = .agent(project: f.project, waiting: false, elapsed: Int(agents.now.timeIntervalSince(f.startedAt)))
+        }
+        guard next != state.activity else { return }
+        if (next == nil) != (state.activity == nil) {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { state.activity = next }
+        } else {
+            withAnimation(.easeOut(duration: 0.25)) { state.activity = next }
+        }
+    }
+
+    private func timerFinished(_ phase: TimerModel.Phase) {
+        let notice: IslandNotice
+        switch phase {
+        case .focus: notice = .timerDone(title: "Mola zamanı", subtitle: "\(Prefs.breakMinutes) dk mola", rest: true)
+        case .rest: notice = .timerDone(title: "Mola bitti", subtitle: "Odaklanma zamanı", rest: false)
+        case .timer: notice = .timerDone(title: "Süre doldu", subtitle: "Zamanlayıcı", rest: false)
+        }
+        if Prefs.timerSound { NSSound(named: "Glass")?.play() }
+        if Prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+        showNotice(notice, seconds: 6)
+    }
+
+    func demoDownload() {
+        Task { [weak self] in
+            for f in stride(from: 0.0, through: 1.0, by: 0.08) {
+                guard let self else { return }
+                withAnimation(.easeOut(duration: 0.25)) { self.state.activity = .download(name: "Sunum.pdf", fraction: f) }
+                try? await Task.sleep(nanoseconds: 180_000_000)
+            }
+            guard let self else { return }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { self.state.activity = nil }
+            self.showNotice(.download(name: "Sunum.pdf"), seconds: 3.5)
+            self.refreshActivity()
+        }
+    }
+
+    /// Asks first, then adds Adacık's hooks to Claude Code's settings.
+    func connectAgents() {
+        collapse()
+        let alert = NSAlert()
+        alert.messageText = "Claude Code'a bağlansın mı?"
+        alert.informativeText = """
+        Adacık, Claude Code ayar dosyasına (~/.claude/settings.json) küçük "hook" kayıtları ekler. Böylece ajanın durumu adada görünür ve izin istekleri adaya gelir.
+
+        • Diğer ayarların değişmez; dosyanın bir yedeği yanına kaydedilir.
+        • Adacık kapalıyken Claude Code her zamanki gibi çalışır.
+        • Adadan cevaplanmayan izinler \(Prefs.agentApprovalWait) sn sonra terminale düşer; adadan hiçbir şey kendiliğinden onaylanmaz.
+        • İstediğin zaman Ayarlar'dan kaldırabilirsin.
+        """
+        alert.addButton(withTitle: "Bağla")
+        alert.addButton(withTitle: "Vazgeç")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try AgentHooks.install(approvals: Prefs.agentApprovals)
+            showNotice(.agent(title: "Claude Code bağlandı", project: "Yeni oturumlarda", waiting: false), seconds: 3.5)
+        } catch {
+            let fail = NSAlert()
+            fail.messageText = "Bağlanamadı"
+            fail.informativeText = error.localizedDescription
+            fail.runModal()
+        }
+        state.prefsVersion += 1
+    }
+
+    /// Opens the system magnifier; the picked color's hex code goes to the clipboard.
+    func pickColor() {
+        collapse()
+        sampling = true
+        let s = NSColorSampler()
+        sampler = s
+        s.show { [weak self] color in
+            nonisolated(unsafe) let picked = color
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.sampler = nil
+                    self.sampling = false
+                    guard let picked, let (hex, r, g, b) = ColorPick.hex(picked) else { return }
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(hex, forType: .string)
+                    self.showNotice(.color(hex: hex, red: r, green: g, blue: b), seconds: 3)
+                }
+            }
+        }
+    }
 
     // MARK: Screenshots
 

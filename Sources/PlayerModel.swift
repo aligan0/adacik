@@ -221,7 +221,10 @@ final class PlayerModel: ObservableObject {
 
         switch kind {
         case .spotify:
-            guard let url = URL(string: key) else { return }
+            // Only Spotify's own image servers, over https.
+            guard let url = URL(string: key), url.scheme == "https",
+                  let host = url.host?.lowercased(),
+                  ["scdn.co", "spotifycdn.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) }) else { return }
             Task { [weak self] in
                 guard let response = try? await URLSession.shared.data(from: url),
                       let img = NSImage(data: response.0) else { return }
